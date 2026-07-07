@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CyberShield — Intrusion Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #080d12;
+    --surface:  #0d1520;
+    --panel:    #111d2b;
+    --border:   #1a3a55;
+    --accent:   #00d4ff;
+    --accent2:  #ff4d6d;
+    --success:  #00ff9d;
+    --warn:     #ffb300;
+    --text:     #c8e6f5;
+    --muted:    #4a7a9b;
+    --mono:     'Share Tech Mono', monospace;
+    --sans:     'Rajdhani', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,212,255,0.07) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,212,255,0.03) 39px, rgba(0,212,255,0.03) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,212,255,0.03) 39px, rgba(0,212,255,0.03) 40px);
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,13,18,0.9);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), #0066ff);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,212,255,0); }
+    50% { box-shadow: 0 0 20px 4px rgba(0,212,255,0.3); }
+  }
+
+  .logo-text {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .logo-text span { color: var(--accent); }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: blink 2s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  .header-time {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  /* ── LAYOUT ── */
+  main {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 0;
+    min-height: calc(100vh - 70px);
+  }
+
+  /* ── LEFT: FORM PANEL ── */
+  .form-panel {
+    padding: 2.5rem;
+    border-right: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--border), transparent);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  input, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 14px;
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+
+  input::placeholder { color: var(--muted); opacity: 0.6; }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,255,0.12), inset 0 0 20px rgba(0,212,255,0.03);
+  }
+
+  select option { background: var(--surface); }
+
+  .select-wrapper {
+    position: relative;
+  }
+  .select-wrapper::after {
+    content: '▾';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    pointer-events: none;
+    font-size: 12px;
+  }
+
+  .submit-btn {
+    margin-top: 2rem;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    transition: color 0.25s;
+  }
+
+  .submit-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: translateX(-101%);
+    transition: transform 0.3s ease;
+    z-index: 0;
+  }
+
+  .submit-btn:hover::before { transform: translateX(0); }
+  .submit-btn:hover { color: var(--bg); }
+  .submit-btn span { position: relative; z-index: 1; }
+
+  .submit-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .submit-btn:disabled::before { display: none; }
+
+  /* ── RIGHT: RESULTS PANEL ── */
+  .results-panel {
+    padding: 2.5rem;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── VERDICT CARD ── */
+  .verdict-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    padding: 1.8rem;
+    text-align: center;
+    transition: border-color 0.4s, box-shadow 0.4s;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .verdict-card.attack {
+    border-color: var(--accent2);
+    box-shadow: 0 0 30px rgba(255,77,109,0.15), inset 0 0 40px rgba(255,77,109,0.04);
+  }
+  .verdict-card.safe {
+    border-color: var(--success);
+    box-shadow: 0 0 30px rgba(0,255,157,0.15), inset 0 0 40px rgba(0,255,157,0.04);
+  }
+
+  .verdict-icon {
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+
+  .verdict-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .verdict-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .verdict-value.attack { color: var(--accent2); }
+  .verdict-value.safe   { color: var(--success); }
+  .verdict-value.idle   { color: var(--muted); }
+
+  /* ── HISTORY ── */
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-track { background: transparent; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel);
+    animation: slide-in 0.3s ease;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .history-time { color: var(--muted); }
+  .history-badge {
+    padding: 3px 10px;
+    border-radius: 2px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .history-badge.attack { background: rgba(255,77,109,0.15); color: var(--accent2); border: 1px solid rgba(255,77,109,0.3); }
+  .history-badge.safe   { background: rgba(0,255,157,0.1);  color: var(--success);  border: 1px solid rgba(0,255,157,0.25); }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-box .num {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  .stat-box .lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* ── LOADING SPINNER ── */
+  .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: none;
+    margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem; right: 2rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    .form-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    <div class="logo-text">Cyber<span>Shield</span></div>
+  </div>
+  <div class="header-status">
+    <div class="status-dot"></div>
+    <span>MODEL ONLINE</span>
+  </div>
+  <div class="header-time" id="clock">—</div>
+</header>
+
+<main>
+
+  <!-- ── FORM PANEL ── -->
+  <section class="form-panel">
+    <div class="section-label">Network Parameters</div>
+
+    <form id="predict-form">
+      <div class="form-grid">
+
+        <div class="field">
+          <label for="network_packet_size">Packet Size (bytes)</label>
+          <input type="number" id="network_packet_size" placeholder="e.g. 1024" min="0" required />
+        </div>
+
+        <div class="field">
+          <label for="ip_reputation_score">IP Reputation Score</label>
+          <input type="number" id="ip_reputation_score" placeholder="0 – 100" min="0" max="100" step="0.1" required />
+        </div>
+
+        <div class="field">
+          <label for="protocol_type">Protocol Type</label>
+          <div class="select-wrapper">
+            <select id="protocol_type" required>
+              <option value="" disabled selected>Select protocol</option>
+              <option value="TCP">TCP</option>
+              <option value="UDP">UDP</option>
+              <option value="ICMP">ICMP</option>
+              <option value="HTTP">HTTP</option>
+              <option value="HTTPS">HTTPS</option>
+              <option value="FTP">FTP</option>
+              <option value="SSH">SSH</option>
+              <option value="DNS">DNS</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="encryption_used">Encryption</label>
+          <div class="select-wrapper">
+            <select id="encryption_used" required>
+              <option value="" disabled selected>Select encryption</option>
+              <option value="AES">AES</option>
+              <option value="RSA">RSA</option>
+              <option value="TLS">TLS</option>
+              <option value="None">None</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="login_attempts">Login Attempts</label>
+          <input type="number" id="login_attempts" placeholder="e.g. 3" min="0" required />
+        </div>
+
+        <div class="field">
+          <label for="failed_logins">Failed Logins</label>
+          <input type="number" id="failed_logins" placeholder="e.g. 1" min="0" required />
+        </div>
+
+        <div class="field">
+          <label for="session_duration">Session Duration (s)</label>
+          <input type="number" id="session_duration" placeholder="e.g. 300" min="0" required />
+        </div>
+
+        <div class="field">
+          <label for="unusual_time_access">Unusual Time Access</label>
+          <div class="select-wrapper">
+            <select id="unusual_time_access" required>
+              <option value="" disabled selected>Select</option>
+              <option value="1">Yes (flagged)</option>
+              <option value="0">No (normal hours)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field full">
+          <label for="browser_type">Browser / User Agent</label>
+          <div class="select-wrapper">
+            <select id="browser_type" required>
+              <option value="" disabled selected>Select browser</option>
+              <option value="Chrome">Chrome</option>
+              <option value="Firefox">Firefox</option>
+              <option value="Safari">Safari</option>
+              <option value="Edge">Edge</option>
+              <option value="IE">Internet Explorer</option>
+              <option value="curl">curl / CLI tool</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <button type="submit" class="submit-btn" id="submit-btn">
+        <span id="btn-label">▶ Run Analysis</span>
+      </button>
+    </form>
+  </section>
+
+  <!-- ── RESULTS PANEL ── -->
+  <aside class="results-panel">
+
+    <div class="section-label">Threat Verdict</div>
+
+    <div class="verdict-card" id="verdict-card">
+      <div class="verdict-icon">⬡</div>
+      <div class="verdict-label">Awaiting scan</div>
+      <div class="verdict-value idle" id="verdict-value">—</div>
+      <div class="spinner" id="spinner"></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="num" id="stat-total">0</div>
+        <div class="lbl">Scans</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="stat-attacks" style="color: var(--accent2);">0</div>
+        <div class="lbl">Attacks</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="stat-safe" style="color: var(--success);">0</div>
+        <div class="lbl">Clean</div>
+      </div>
+    </div>
+
+    <div class="section-label">Scan History</div>
+
+    <div class="history-list" id="history-list">
+      <div style="font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: center; padding: 1rem;">
+        No scans yet
+      </div>
+    </div>
+
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Clock ──
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toUTCString().slice(17, 25) + ' UTC';
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── State ──
+  let totalScans = 0, totalAttacks = 0, totalSafe = 0;
+  const historyItems = [];
+
+  // ── Toast ──
+  function showToast(msg, duration = 3000) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+  }
+
+  // ── Form submit ──
+  document.getElementById('predict-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const btn = document.getElementById('submit-btn');
+    const btnLabel = document.getElementById('btn-label');
+    const spinner = document.getElementById('spinner');
+    const verdictCard = document.getElementById('verdict-card');
+    const verdictValue = document.getElementById('verdict-value');
+
+    const data = {
+      network_packet_size: Number(document.getElementById('network_packet_size').value),
+      protocol_type:       document.getElementById('protocol_type').value,
+      login_attempts:      Number(document.getElementById('login_attempts').value),
+      session_duration:    Number(document.getElementById('session_duration').value),
+      encryption_used:     document.getElementById('encryption_used').value,
+      ip_reputation_score: parseFloat(document.getElementById('ip_reputation_score').value),
+      failed_logins:       Number(document.getElementById('failed_logins').value),
+      browser_type:        document.getElementById('browser_type').value,
+      unusual_time_access: Number(document.getElementById('unusual_time_access').value),
+    };
+
+    // Loading state
+    btn.disabled = true;
+    btnLabel.textContent = '◌ Scanning...';
+    spinner.style.display = 'block';
+    verdictCard.className = 'verdict-card';
+    verdictValue.className = 'verdict-value idle';
+    verdictValue.textContent = '—';
+
+    try {
+      const res = await fetch('http://127.0.0.1:5000/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      if (!res.ok) throw new Error('Server error: ' + res.status);
+
+      const json = await res.json();
+      const isAttack = json.prediction === 'Attack';
+
+      // Update verdict card
+      verdictCard.className = 'verdict-card ' + (isAttack ? 'attack' : 'safe');
+      verdictValue.className = 'verdict-value ' + (isAttack ? 'attack' : 'safe');
+      verdictValue.textContent = json.prediction;
+
+      // Update stats
+      totalScans++;
+      if (isAttack) totalAttacks++; else totalSafe++;
+      document.getElementById('stat-total').textContent   = totalScans;
+      document.getElementById('stat-attacks').textContent = totalAttacks;
+      document.getElementById('stat-safe').textContent    = totalSafe;
+
+      // Add history entry
+      addHistory(json.prediction, isAttack);
+      showToast('Analysis complete: ' + json.prediction);
+
+    } catch (err) {
+      showToast('⚠ ' + (err.message || 'Connection failed'));
+      verdictValue.textContent = 'ERROR';
+    } finally {
+      btn.disabled = false;
+      btnLabel.textContent = '▶ Run Analysis';
+      spinner.style.display = 'none';
+    }
+  });
+
+  function addHistory(label, isAttack) {
+    const now = new Date();
+    const time = now.toTimeString().slice(0, 8);
+    const item = { label, isAttack, time };
+    historyItems.unshift(item);
+
+    const list = document.getElementById('history-list');
+    if (historyItems.length === 1) list.innerHTML = '';
+
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = `
+      <span class="history-time">${time}</span>
+      <span class="history-badge ${isAttack ? 'attack' : 'safe'}">${label}</span>
+    `;
+    list.prepend(div);
+
+    // Keep max 20 entries
+    const all = list.querySelectorAll('.history-item');
+    if (all.length > 20) all[all.length - 1].remove();
+  }
+</script>
+</body>
+</html>
